@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Andon</title>
+<style>
+  :root {
+    --bg: #15171a; --panel: #1d2024; --line: #2c3036; --text: #e7e9ec; --muted: #8b939d;
+    --red: #ff3b30; --yellow: #ffc400; --green: #2fd35a; --blue: #3a8bff; --white: #f4f4f4;
+    --red-off: #3a1715; --yellow-off: #3a3010; --green-off: #10301a; --blue-off: #11213d; --white-off: #333;
+    --metal-1: #4a4f56; --metal-2: #26292e;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #eceef0; --panel: #fff; --line: #d9dde2; --text: #1b1e22; --muted: #66707b;
+      --red-off: #e9cfcd; --yellow-off: #ece3c2; --green-off: #cfe5d5; --blue-off: #cfdbee; --white-off: #ddd;
+      --metal-1: #9aa1a9; --metal-2: #5d636b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px; display: grid;
+    grid-template-columns: 200px 1fr; gap: 40px; align-items: start; }
+  @media (max-width: 640px) { main { grid-template-columns: 1fr; justify-items: center; } }
+
+  /* tower */
+  .tower { display: flex; flex-direction: column; align-items: center; position: sticky; top: 32px; }
+  .cap { width: 108px; height: 16px; border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(90deg, var(--metal-2), var(--metal-1) 45%, var(--metal-2)); }
+  .lamp { width: 100px; height: 78px; margin-top: 3px; position: relative; border-radius: 3px;
+    background: var(--off); transition: background .12s, box-shadow .12s; }
+  .lamp::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.18) 30%, rgba(255,255,255,.05) 45%, rgba(0,0,0,.3)); }
+  .lamp.on, .lamp.blink.phase { background: var(--c);
+    box-shadow: 0 0 28px 6px color-mix(in srgb, var(--c) 55%, transparent), 0 0 80px 10px color-mix(in srgb, var(--c) 22%, transparent); }
+  .pole { width: 22px; height: 70px; background: linear-gradient(90deg, var(--metal-2), var(--metal-1) 45%, var(--metal-2)); margin-top: 3px; }
+  .base { width: 120px; height: 18px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--metal-2), var(--metal-1) 45%, var(--metal-2)); }
+  .tower-meta { margin-top: 14px; color: var(--muted); font-size: 12px; text-align: center; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: 1px; }
+  .dot.live { background: var(--green); }
+
+  /* panel */
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button[aria-pressed="true"] { border-color: var(--yellow); }
+  .summary { font-size: 15px; margin: 0 0 18px; color: var(--muted); }
+  .summary strong { color: var(--text); font-weight: 600; }
+  ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  li { display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  .sw { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .proj { font-weight: 600; }
+  .state { font-size: 12px; color: var(--muted); margin-left: 8px; }
+  .detail { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .right { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .empty { padding: 28px 14px; color: var(--muted); text-align: center; display: block; }
+  .legend { margin-top: 24px; color: var(--muted); font-size: 12px; display: flex; gap: 18px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  @media (prefers-reduced-motion: reduce) { .lamp { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="tower" aria-label="Stack light">
+    <div class="cap"></div>
+    <div id="lamps"></div>
+    <div class="pole"></div>
+    <div class="base"></div>
+    <div class="tower-meta"><span id="conn" class="dot"></span><span id="conntext">connecting…</span></div>
+  </section>
+
+  <section>
+    <header>
+      <h1>Claude Andon</h1>
+      <div class="tools">
+        <button id="sound" aria-pressed="false" title="Beep when Claude needs you">Sound off</button>
+        <button id="test" title="Cycle every lamp, including connected hardware">Lamp test</button>
+      </div>
+    </header>
+    <p class="summary" id="summary"></p>
+    <ul id="sessions"></ul>
+    <div class="legend" id="legend"></div>
+  </section>
+</main>
+
+<script>
+const COLORS = { red: "var(--red)", yellow: "var(--yellow)", green: "var(--green)", blue: "var(--blue)", white: "var(--white)" };
+const OFF = { red: "var(--red-off)", yellow: "var(--yellow-off)", green: "var(--green-off)", blue: "var(--blue-off)", white: "var(--white-off)" };
+const LABEL = { working: "working", done: "your turn", blocked: "needs you", error: "error", idle: "idle" };
+const $ = id => document.getElementById(id);
+let state = null, lastBuzz = null, sound = false, audio = null;
+
+try { sound = localStorage.getItem("andon-sound") === "1"; } catch {}
+renderSoundBtn();
+
+function renderSoundBtn() {
+  $("sound").textContent = sound ? "Sound on" : "Sound off";
+  $("sound").setAttribute("aria-pressed", String(sound));
+}
+$("sound").onclick = () => {
+  sound = !sound; renderSoundBtn();
+  try { localStorage.setItem("andon-sound", sound ? "1" : "0"); } catch {}
+  if (sound) beep();
+};
+
+// Browsers keep audio locked until the page is clicked once.
+addEventListener("pointerdown", () => { try { audio ??= new AudioContext(); audio.resume(); } catch {} }, { once: true });
+
+function beep() {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") audio.resume();
+    const t = audio.currentTime;
+    [0, 0.22].forEach(off => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "square"; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t + off);
+      g.gain.exponentialRampToValueAtTime(0.12, t + off + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.16);
+      o.connect(g).connect(audio.destination); o.start(t + off); o.stop(t + off + 0.18);
+    });
+  } catch {}
+}
+
+$("test").onclick = async () => {
+  const order = state?.lamp_order ?? ["red", "yellow", "green"];
+  for (const lamp of order) {
+    await post("/override", { lamps: { [lamp]: "on" }, seconds: 0.8 });
+    await new Promise(r => setTimeout(r, 700));
+  }
+  await post("/override", { lamps: Object.fromEntries(order.map(l => [l, "blink"])), seconds: 2, buzz: true });
+};
+
+async function post(path, body) {
+  await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+function ago(sec) {
+  if (sec < 60) return "just now";
+  if (sec < 3600) return Math.floor(sec / 60) + "m";
+  return Math.floor(sec / 3600) + "h " + Math.floor(sec % 3600 / 60) + "m";
+}
+
+function stateColor(name) {
+  const lamp = state.states[name]?.lamp;
+  return lamp ? COLORS[lamp] : "var(--line)";
+}
+
+function render() {
+  if (!state) return;
+  const box = $("lamps");
+  if (box.childElementCount !== state.lamp_order.length) {
+    box.innerHTML = "";
+    for (const lamp of state.lamp_order) {
+      const el = document.createElement("div");
+      el.className = "lamp"; el.dataset.lamp = lamp;
+      el.style.setProperty("--c", COLORS[lamp] ?? lamp);
+      el.style.setProperty("--off", OFF[lamp] ?? "#333");
+      box.append(el);
+    }
+  }
+  for (const el of box.children) {
+    const mode = state.lamps[el.dataset.lamp] ?? "off";
+    el.classList.toggle("on", mode === "on");
+    el.classList.toggle("blink", mode === "blink");
+    el.setAttribute("aria-label", `${el.dataset.lamp} ${mode}`);
+  }
+
+  const counts = {};
+  state.sessions.forEach(s => counts[s.state] = (counts[s.state] || 0) + 1);
+  const parts = [];
+  if (counts.blocked) parts.push(`<strong>${counts.blocked} need${counts.blocked > 1 ? "" : "s"} you</strong>`);
+  if (counts.error) parts.push(`<strong>${counts.error} errored</strong>`);
+  if (counts.done) parts.push(`${counts.done} waiting for your next prompt`);
+  if (counts.working) parts.push(`${counts.working} working`);
+  $("summary").innerHTML = state.override ? "Lamp test / manual override active"
+    : parts.length ? parts.join(" · ") : state.sessions.length ? "All sessions idle" : "No Claude Code sessions yet";
+
+  const now = state.now + (Date.now() / 1000 - state._recv);
+  const ul = $("sessions");
+  ul.innerHTML = "";
+  if (!state.sessions.length) {
+    ul.innerHTML = '<li class="empty">Start a Claude Code session with the hooks installed and it will appear here.</li>';
+  }
+  for (const s of state.sessions) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="sw"></span>
+      <div style="min-width:0"><div><span class="proj"></span><span class="state"></span></div><div class="detail"></div></div>
+      <div class="right"><span class="age"></span></div>`;
+    li.querySelector(".sw").style.background = stateColor(s.state);
+    li.querySelector(".proj").textContent = s.project || s.id.slice(0, 8);
+    li.querySelector(".proj").title = s.cwd || "";
+    li.querySelector(".state").textContent = LABEL[s.state] ?? s.state;
+    li.querySelector(".detail").textContent = s.detail || "";
+    li.querySelector(".detail").title = s.detail || "";
+    li.querySelector(".age").textContent = ago(now - s.since);
+    if (["done", "error", "blocked"].includes(s.state)) {
+      const b = document.createElement("button");
+      b.textContent = "Dismiss"; b.title = "Turn this session's lamp off";
+      b.onclick = () => post("/ack", { session_id: s.id });
+      li.querySelector(".right").append(b);
+    }
+    ul.append(li);
+  }
+
+  $("legend").innerHTML = Object.entries(state.states).map(([name, spec]) =>
+    `<span><span class="sw" style="background:${COLORS[spec.lamp] ?? "var(--line)"}"></span>${LABEL[name] ?? name}${spec.mode === "blink" ? " (blinking)" : ""}</span>`).join("");
+
+  if (lastBuzz !== null && state.buzz_seq > lastBuzz && sound) beep();
+  lastBuzz = state.buzz_seq;
+}
+
+// One shared blink clock so every blinking lamp flashes in phase.
+setInterval(() => document.querySelectorAll(".lamp.blink").forEach(el => el.classList.toggle("phase")), 500);
+setInterval(render, 15000);
+
+function connect() {
+  const es = new EventSource("/events");
+  es.onopen = () => { $("conn").classList.add("live"); $("conntext").textContent = "live"; };
+  es.onmessage = e => { state = JSON.parse(e.data); state._recv = Date.now() / 1000; render(); };
+  es.onerror = () => { $("conn").classList.remove("live"); $("conntext").textContent = "daemon offline — retrying"; };
+}
+connect();
+</script>
+</body>
+</html>

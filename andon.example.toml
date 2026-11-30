@@ -1,0 +1,65 @@
+# claude-andon config. Copy to ~/.config/claude-andon/config.toml (or ./andon.toml)
+# and restart the daemon. Everything here is optional.
+
+# host = "127.0.0.1"
+# port = 7771
+# lamps = ["red", "yellow", "green"]   # top to bottom; add "blue"/"white" for 4-5 tier towers
+
+# working_timeout_min = 20   # no hook events while "working" -> assume you pressed Esc, go idle
+# done_timeout_min = 0       # >0 turns the yellow "your turn" lamp off after N minutes
+# forget_after_hours = 12
+
+# What each session state lights up. Several sessions can light several lamps at once,
+# just like a real tower; on a shared lamp, blink beats on.
+# [states.working]
+# lamp = "green"
+# mode = "on"
+# [states.done]          # Claude finished, waiting for your next prompt
+# lamp = "yellow"
+# mode = "on"
+# [states.blocked]       # permission prompt / AskUserQuestion / plan approval
+# lamp = "red"
+# mode = "blink"
+# buzzer = true
+# [states.error]         # turn died with an API error
+# lamp = "red"
+# mode = "on"
+# buzzer = true
+
+# ---------------------------------------------------------------------------
+# Physical lights. The browser tower always works; add one or more drivers.
+# ---------------------------------------------------------------------------
+
+# Dry run: log every lamp change to the daemon output.
+# [[driver]]
+# type = "log"
+
+# Any light with a CLI tool. {lamp} {lamp_index} {on} {state} are substituted.
+# Example: a generic USB HID relay board driving a 24V tower (relay 1-3 = lamps, 4 = buzzer).
+# [[driver]]
+# type = "command"
+# lamp_command   = "usbrelay ANDON_{lamp_index}={on}"
+# buzzer_command = "usbrelay ANDON_4={on}"
+# blink_interval = 0.5
+# buzzer_seconds = 0.6
+
+# Serial / USB-serial lights (pip install pyserial). Bytes are hex unless format = "text".
+# The codes below are for the common CH340 "LCUS" USB relay boards (A0 <ch> <on> <sum>);
+# check your device's manual — every vendor uses its own protocol.
+# [[driver]]
+# type = "serial"
+# port = "/dev/ttyUSB0"            # tip: use /dev/serial/by-id/... so it survives replugging
+# baudrate = 9600
+# format = "hex"
+# [driver.lamps.red]
+# on  = "A0 01 01 A2"
+# off = "A0 01 00 A1"
+# [driver.lamps.yellow]
+# on  = "A0 02 01 A3"
+# off = "A0 02 00 A2"
+# [driver.lamps.green]
+# on  = "A0 03 01 A4"
+# off = "A0 03 00 A3"
+# [driver.buzzer]
+# on  = "A0 04 01 A5"
+# off = "A0 04 00 A4"
