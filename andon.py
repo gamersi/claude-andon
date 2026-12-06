@@ -56,7 +56,7 @@ DEFAULT_CONFIG = {
     "forget_after_hours": 12,
     "states": {
         "working": {"lamp": "green", "mode": "on"},
-        "done":    {"lamp": "yellow", "mode": "on"},
+        "done":    {"lamp": "yellow", "mode": "blink", "seconds": 5},  # seconds: lamp only lit that long
         "blocked": {"lamp": "red", "mode": "blink", "buzzer": True},
         "error":   {"lamp": "red", "mode": "on", "buzzer": True},
     },
@@ -305,7 +305,8 @@ class Andon:
             if self.override and now > self.override[1]:
                 self.override = None
                 dirty = True
-            if dirty:
+            # Also catch lamps that went dark on their own (a state's "seconds" ran out).
+            if dirty or self.lamps() != self._last_lamps:
                 self._changed(buzz=False)
 
     # -- output ----------------------------------------------------------
@@ -313,8 +314,11 @@ class Andon:
         if self.override and time.time() <= self.override[1]:
             return {lamp: self.override[0].get(lamp, "off") for lamp in self.cfg["lamps"]}
         out = {lamp: "off" for lamp in self.cfg["lamps"]}
+        now = time.time()
         for s in self.sessions.values():
             spec = self.cfg["states"].get(s["state"])
+            if spec and spec.get("seconds") and now - s["since"] > float(spec["seconds"]):
+                continue
             if spec and spec.get("lamp") in out:
                 mode = spec.get("mode", "on")
                 if MODE_RANK[mode] > MODE_RANK[out[spec["lamp"]]]:
@@ -471,7 +475,7 @@ def cmd_serve(args):
 
     def ticker():
         while True:
-            time.sleep(5)
+            time.sleep(1)
             try:
                 andon.tick()
             except Exception:

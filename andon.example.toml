@@ -16,7 +16,8 @@
 # mode = "on"
 # [states.done]          # Claude finished, waiting for your next prompt
 # lamp = "yellow"
-# mode = "on"
+# mode = "blink"
+# seconds = 5            # any state: lamp is only lit for the first N seconds (omit = until it changes)
 # [states.blocked]       # permission prompt / AskUserQuestion / plan approval
 # lamp = "red"
 # mode = "blink"
@@ -42,6 +43,19 @@
 # buzzer_command = "usbrelay ANDON_4={on}"
 # blink_interval = 0.5
 # buzzer_seconds = 0.6
+
+# Arduino Nano running firmware/nano (ULN2803A -> 24 V tower). Recommended build.
+# [[driver]]
+# type = "serial"
+# port = "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0"   # check: ls /dev/serial/by-id/
+# baudrate = 9600
+# format = "text"
+# open_delay = 2.0          # the Nano resets when the port opens
+# refresh_seconds = 10      # firmware blanks the tower after 30 s of silence
+# lamps.red    = { on = "R1\n", off = "R0\n" }
+# lamps.yellow = { on = "Y1\n", off = "Y0\n" }
+# lamps.green  = { on = "G1\n", off = "G0\n" }
+# buzzer       = { on = "B1\n", off = "B0\n" }
 
 # Serial / USB-serial lights (pip install pyserial). Bytes are hex unless format = "text".
 # The codes below are for the common CH340 "LCUS" USB relay boards (A0 <ch> <on> <sum>);

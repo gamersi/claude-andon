@@ -58,6 +58,9 @@ class HardwareDriver(Driver):
         super().__init__(cfg)
         self.blink_interval = float(cfg.get("blink_interval", 0.5))
         self.buzz_seconds = float(cfg.get("buzzer_seconds", 0.6))
+        # Re-send the full state every N s (0 = only on change). Needed for
+        # devices with a silence watchdog, and heals a device that reset.
+        self.refresh_seconds = float(cfg.get("refresh_seconds", 0))
         self._lock = threading.Lock()
         self._desired: dict[str, str] = {}
         self._buzz_until = 0.0
@@ -101,8 +104,13 @@ class HardwareDriver(Driver):
     def _run(self):
         phase = True
         next_toggle = time.monotonic() + self.blink_interval
+        next_refresh = time.monotonic() + self.refresh_seconds if self.refresh_seconds else float("inf")
         while not self._stopping:
             now = time.monotonic()
+            if now >= next_refresh:
+                self._physical.clear()
+                self._buzzing = None
+                next_refresh = now + self.refresh_seconds
             if now >= next_toggle:
                 phase = not phase
                 next_toggle = now + self.blink_interval
@@ -130,7 +138,7 @@ class HardwareDriver(Driver):
                 self._wake.wait(timeout=3)
                 self._wake.clear()
                 continue
-            deadline = next_toggle
+            deadline = min(next_toggle, next_refresh)
             if buzz:
                 deadline = min(deadline, buzz_until)
             self._wake.wait(timeout=max(0.02, deadline - time.monotonic()))
@@ -201,6 +209,8 @@ class SerialDriver(HardwareDriver):
             self._port = serial.Serial(self.cfg["port"], int(self.cfg.get("baudrate", 9600)),
                                        timeout=1, write_timeout=2)
             log.info("serial: opened %s", self.cfg["port"])
+            # Opening the port resets Arduino-style boards; wait out the bootloader.
+            time.sleep(float(self.cfg.get("open_delay", 0)))
         data = bytes.fromhex(payload) if self.cfg.get("format", "hex") == "hex" else payload.encode()
         self._port.write(data)
         self._port.flush()

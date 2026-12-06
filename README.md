@@ -6,7 +6,7 @@ tower shows at a glance what needs you:
 | Lamp | Meaning |
 |---|---|
 | 🟢 green | a session is working |
-| 🟡 yellow | a session finished and is waiting for your next prompt |
+| 🟡 yellow | a session finished: blinks for 5 s, then goes dark (`seconds` in `[states.done]`) |
 | 🔴 red, blinking + beep | a session is blocked on you: a permission prompt, a question (AskUserQuestion), or plan approval |
 | 🔴 red, solid + beep | a turn died with an API error |
 
