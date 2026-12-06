@@ -2,3 +2,10 @@ __pycache__/
 *.pyc
 andon.toml
 .omc/
+.omc/
+# KiCad local/temp files
+*.lck
+.history/
+*-backups/
+fp-info-cache
+*.kicad_prl

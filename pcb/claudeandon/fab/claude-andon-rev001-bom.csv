@@ -1,0 +1,6 @@
+Comment,Designator,Footprint,LCSC Part #
+100uF 35V electrolytic (6.3mm dia; 2.5mm pitch),C1,CP_Radial_D6.3mm_P2.50mm,
+1N4007,D1,DO-41 axial (10.16mm pitch),
+Screw terminal 5-pos 5.08mm (MKDS 1.5/5-5.08),J1,TerminalBlock 1x05 P5.08mm Horizontal,
+Screw terminal 2-pos 5.08mm (MKDS 1.5/2-5.08),J2,TerminalBlock 1x02 P5.08mm Horizontal,
+ULN2803APG (DIP-18),U1,DIP-18 W7.62mm,
