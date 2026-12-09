@@ -123,3 +123,8 @@ access the device.
 network-connected tower, use the `command` driver with `curl`. For a model that
 fits neither, add a subclass of `HardwareDriver` in `drivers.py` that
 implements `set_lamp(lamp, on)`. It's about 15 lines.
+
+## License
+
+MIT, see [LICENSE](LICENSE). This covers everything in the repo: the daemon,
+firmware, KiCad PCB and the 3D-printed base.
