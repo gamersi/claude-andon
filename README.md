@@ -1,5 +1,18 @@
 # claude-andon
 
+> [!WARNING]
+> **Work in progress, the hardware is not built yet.** The software (daemon, hooks,
+> web tower) works and has been tested with a hand-wired prototype. The PCB
+> (`pcb/`), the 3D-printed base (`case/`) and the parts list
+> (`parts-reichelt.csv`) are untested: the boards and parts are still on their
+> way. Expect changes, possibly breaking ones.
+>
+> If you order boards or parts from these files, you do so at your own risk. I
+> give no guarantee that they are correct, compatible or work, and I'm not liable
+> for wasted parts, money or damage (see also the warranty disclaimer in the
+> [LICENSE](LICENSE)). This section will be updated once the hardware is built
+> and verified.
+
 A stack light for Claude Code. Every session reports in through hooks, and the
 tower shows at a glance what needs you:
 
